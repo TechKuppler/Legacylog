@@ -7,7 +7,7 @@ import AppLayout from '@/components/layout/AppLayout';
 import { StatusBadge, TypeBadge, Spinner, EmptyState, formatDate, formatFileSize } from '@/components/ui';
 import { apiGet, apiDelete } from '@/lib/api';
 import { useAuth } from '@/lib/AuthContext';
-import { subscribe as subscribeUploads, getPendingCount } from '@/lib/uploadQueue';
+import { subscribe as subscribeUploads, getPendingCount, getLastError } from '@/lib/uploadQueue';
 
 // ─── Metric Tile ──────────────────────────────────────────────────────────────
 function MetricTile({ value, label, icon, accent, iconBg }) {
@@ -162,6 +162,12 @@ function DashboardContent() {
   const [error,          setError]          = useState('');
   const [deleting,       setDeleting]       = useState(null);
   const [pendingUploads, setPendingUploads] = useState(getPendingCount);
+  // Only true once we've *witnessed* an in-session upload finish (count: >0 -> 0).
+  // Never inferred from a stale `?uploading=1` left in the URL after a refresh,
+  // since pendingUploads always resets to 0 on reload and would otherwise falsely
+  // report "complete" for an upload that may still be in flight.
+  const [justCompleted,  setJustCompleted]  = useState(false);
+  const [uploadError,    setUploadError]    = useState(null);
   const [viewMode,       setViewMode]       = useState('grid'); // 'grid' | 'table'
 
   const fetchExperiences = useCallback(async () => {
@@ -180,12 +186,35 @@ function DashboardContent() {
 
   useEffect(() => {
     let prev = getPendingCount();
-    return subscribeUploads((count) => {
+    return subscribeUploads((count, lastError) => {
       setPendingUploads(count);
-      if (count === 0 && prev > 0) fetchExperiences();
+      if (count === 0 && prev > 0) {
+        fetchExperiences();
+        if (lastError) setUploadError(lastError);
+        else           setJustCompleted(true);
+      }
       prev = count;
     });
   }, [fetchExperiences]);
+
+  // A `?uploading=1` param with no in-session pending upload is stale (e.g. a
+  // reload happened mid-upload, or the upload had already settled before this
+  // page mounted) — drop it silently instead of showing a misleading banner.
+  useEffect(() => {
+    if (showUploading && pendingUploads === 0 && !justCompleted) {
+      router.replace('/dashboard', { scroll: false });
+    }
+  }, [showUploading, pendingUploads, justCompleted, router]);
+
+  // Auto-dismiss the "upload complete" banner a few seconds after it appears.
+  useEffect(() => {
+    if (!justCompleted) return;
+    const t = setTimeout(() => {
+      setJustCompleted(false);
+      router.replace('/dashboard', { scroll: false });
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [justCompleted, router]);
 
   const handleDelete = async (id, title) => {
     if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;
@@ -229,7 +258,7 @@ function DashboardContent() {
       </div>
 
       {/* Background upload banner */}
-      {(showUploading || pendingUploads > 0) && (
+      {(pendingUploads > 0 || justCompleted) && (
         <div style={{
           display: 'flex', alignItems: 'center', gap: '0.875rem',
           padding: '1rem 1.125rem', marginBottom: '1.25rem',
@@ -239,18 +268,26 @@ function DashboardContent() {
           <Spinner dark />
           <div style={{ flex: 1 }}>
             <p style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-1)' }}>
-              {pendingUploads > 0 ? 'Uploading in background…' : 'Processing your upload…'}
+              {pendingUploads > 0 ? 'Uploading in background…' : 'Upload complete'}
             </p>
             <p style={{ fontSize: '0.75rem', color: 'var(--text-3)', marginTop: '0.1rem' }}>
               {pendingUploads > 0
                 ? 'Your file is uploading. The list refreshes automatically when done.'
-                : 'Upload complete — refreshing now.'}
+                : 'The list has been refreshed.'}
             </p>
           </div>
           {pendingUploads === 0 && (
-            <button onClick={() => router.replace('/dashboard', { scroll: false })}
+            <button onClick={() => { setJustCompleted(false); router.replace('/dashboard', { scroll: false }); }}
               style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-3)', fontSize: '1.1rem', lineHeight: 1 }}>✕</button>
           )}
+        </div>
+      )}
+
+      {uploadError && (
+        <div className="alert-error" style={{ marginBottom: '1.25rem' }}>
+          <span>⚠</span>
+          <span style={{ flex: 1 }}>Upload failed: {uploadError}</span>
+          <button onClick={() => setUploadError(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'inherit' }}>✕</button>
         </div>
       )}
 

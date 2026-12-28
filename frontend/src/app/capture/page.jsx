@@ -50,6 +50,10 @@ export default function CapturePage() {
   const chunksRef                 = useRef([]);
   const timerRef                  = useRef(null);
   const streamRef                 = useRef(null);
+  const [inputLevel, setInputLevel] = useState(0); // 0..1, live mic level while recording
+  const audioCtxRef               = useRef(null);
+  const analyserRef               = useRef(null);
+  const levelRafRef               = useRef(null);
 
   // ── Submission ──
   const [error, setError] = useState('');
@@ -66,6 +70,8 @@ export default function CapturePage() {
 
   useEffect(() => () => {
     clearInterval(timerRef.current);
+    cancelAnimationFrame(levelRafRef.current);
+    audioCtxRef.current?.close();
     streamRef.current?.getTracks().forEach((t) => t.stop());
     if (audioUrl) URL.revokeObjectURL(audioUrl);
   }, [audioUrl]);
@@ -93,7 +99,13 @@ export default function CapturePage() {
     setLanguage('mixed');
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // echoCancellation/noiseSuppression/autoGainControl are known to crush the
+      // signal to near-silence on some Windows audio drivers (USB/Bluetooth
+      // mics especially) even though the mic permission itself is granted.
+      // Request the raw signal instead.
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+      });
     } catch (err) {
       setMicError(
         err.name === 'NotAllowedError'
@@ -103,6 +115,29 @@ export default function CapturePage() {
       return;
     }
     streamRef.current = stream;
+
+    // Live input-level meter so silence is obvious *while* recording, not after.
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') await audioCtx.resume();
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 512;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    audioCtxRef.current = audioCtx;
+    analyserRef.current = analyser;
+    const data = new Uint8Array(analyser.fftSize);
+    const tick = () => {
+      analyser.getByteTimeDomainData(data);
+      let sumSq = 0;
+      for (let i = 0; i < data.length; i++) {
+        const v = (data[i] - 128) / 128;
+        sumSq += v * v;
+      }
+      setInputLevel(Math.sqrt(sumSq / data.length));
+      levelRafRef.current = requestAnimationFrame(tick);
+    };
+    tick();
+
     const mimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm'
                    : MediaRecorder.isTypeSupported('audio/mp4')  ? 'audio/mp4' : '';
     const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : {});
@@ -123,6 +158,11 @@ export default function CapturePage() {
 
   const stopRecording = () => {
     clearInterval(timerRef.current);
+    cancelAnimationFrame(levelRafRef.current);
+    analyserRef.current = null;
+    audioCtxRef.current?.close();
+    audioCtxRef.current = null;
+    setInputLevel(0);
     mediaRecorderRef.current?.stop();
     streamRef.current?.getTracks().forEach((t) => t.stop());
   };
@@ -310,6 +350,27 @@ export default function CapturePage() {
                       }}>
                         {recState === REC.IDLE ? 'Click to start recording' : 'Recording — click to stop'}
                       </p>
+
+                      {recState === REC.RECORDING && (
+                        <div style={{ width: '70%', maxWidth: '180px' }}>
+                          <div style={{
+                            height: '6px', borderRadius: '3px',
+                            background: 'rgba(255,255,255,0.08)', overflow: 'hidden',
+                          }}>
+                            <div style={{
+                              height: '100%', borderRadius: '3px',
+                              width: `${Math.min(100, inputLevel * 350)}%`,
+                              background: inputLevel > 0.01
+                                ? 'linear-gradient(90deg, #22c55e, #4ade80)'
+                                : '#ef4444',
+                              transition: 'width 80ms linear',
+                            }} />
+                          </div>
+                          <p style={{ fontSize: '0.65rem', color: 'var(--text-3)', marginTop: '0.3rem', textAlign: 'center' }}>
+                            {inputLevel > 0.01 ? 'Mic input detected' : '⚠ No mic input detected — check your microphone'}
+                          </p>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
