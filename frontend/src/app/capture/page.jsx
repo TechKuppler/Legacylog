@@ -255,7 +255,7 @@ export default function CapturePage() {
                 >
                   <input
                     ref={fileInputRef} type="file"
-                    accept=".mp3,.wav,.m4a,.ogg,.webm,.pdf,.doc,.docx,.txt"
+                    accept=".mp3,.mpeg,.wav,.m4a,.ogg,.webm,.pdf,.doc,.docx,.txt"
                     style={{ display: 'none' }}
                     onChange={(e) => handleFileSelect(e.target.files?.[0])}
                   />
@@ -280,7 +280,7 @@ export default function CapturePage() {
                         or click to browse
                       </p>
                       <p style={{ fontSize: '0.7rem', color: 'var(--text-3)', lineHeight: 1.7 }}>
-                        MP3 · WAV · M4A · WEBM<br />PDF · DOC · DOCX · TXT<br />Max 200 MB
+                        MP3 · MPEG · WAV · M4A · WEBM<br />PDF · DOC · DOCX · TXT<br />Max 200 MB
                       </p>
                     </div>
                   )}

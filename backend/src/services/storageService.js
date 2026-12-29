@@ -33,7 +33,7 @@ const deleteFile = (storedPath) => {
 const getMimeType = (storedPath) => {
   const ext = path.extname(storedPath).toLowerCase();
   const map = {
-    '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4',
+    '.mp3': 'audio/mpeg', '.mpeg': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4',
     '.webm': 'audio/webm', '.ogg': 'audio/ogg',
     '.pdf':  'application/pdf',
     '.doc':  'application/msword',

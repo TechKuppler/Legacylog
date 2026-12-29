@@ -5,11 +5,12 @@ const { enqueueTranscription }   = require('../utils/transcriptionQueue');
 const { getContentFilter, canAccessExperience } = require('../utils/contentFilter');
 
 // ─── File-type Constants ──────────────────────────────────────────────────────
-const AUDIO_EXTENSIONS = new Set(['.mp3', '.wav', '.m4a', '.ogg', '.webm']);
+const AUDIO_EXTENSIONS = new Set(['.mp3', '.mpeg', '.wav', '.m4a', '.ogg', '.webm']);
 const WHISPER_MODEL    = 'whisper-1';
 
 const MIME_TYPES = {
   '.mp3':  'audio/mpeg',
+  '.mpeg': 'audio/mpeg',
   '.wav':  'audio/wav',
   '.m4a':  'audio/mp4',
   '.ogg':  'audio/ogg',
