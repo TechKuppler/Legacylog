@@ -683,7 +683,7 @@ function AttachmentsPanel({ experienceId, token, canUpload, canRecord }) {
             }}>
               <span>＋</span>
               {file ? file.name : 'Choose File to Add'}
-              <input type="file" hidden accept=".mp3,.wav,.m4a,.ogg,.webm,.pdf,.doc,.docx,.txt"
+              <input type="file" hidden accept=".mp3,.mpeg,.wav,.m4a,.ogg,.webm,.pdf,.doc,.docx,.txt"
                 onChange={(e) => { setFile(e.target.files[0] || null); discardRecording(); }} />
             </label>
             {file && (
@@ -872,7 +872,7 @@ function EditPanel({ experience, token, onSaved, experienceId, canUpload, canRec
                     background: 'var(--surface-2)', flexShrink: 0,
                   }}>
                     {file ? `📎 ${file.name}` : '+ Choose file'}
-                    <input type="file" hidden accept=".mp3,.wav,.m4a,.ogg,.webm,.pdf,.doc,.docx,.txt"
+                    <input type="file" hidden accept=".mp3,.mpeg,.wav,.m4a,.ogg,.webm,.pdf,.doc,.docx,.txt"
                       onChange={(e) => setFile(e.target.files[0] || null)} />
                   </label>
                   {file && (

@@ -2,7 +2,7 @@ const path = require('path');
 const pool = require('../config/db');
 
 const MIME_TYPES = {
-  '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4',
+  '.mp3': 'audio/mpeg', '.mpeg': 'audio/mpeg', '.wav': 'audio/wav', '.m4a': 'audio/mp4',
   '.ogg': 'audio/ogg',  '.webm': 'audio/webm',
   '.pdf': 'application/pdf',
   '.doc': 'application/msword',

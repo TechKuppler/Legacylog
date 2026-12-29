@@ -4,7 +4,7 @@ const path   = require('path');
 const MAX_FILE_SIZE_MB = parseInt(process.env.MAX_FILE_SIZE_MB || '200', 10);
 
 const ALLOWED_EXTENSIONS = new Set([
-  '.mp3', '.wav', '.m4a', '.ogg', '.webm',
+  '.mp3', '.mpeg', '.wav', '.m4a', '.ogg', '.webm',
   '.pdf',
   '.doc', '.docx',
   '.txt',
